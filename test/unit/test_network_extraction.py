@@ -177,6 +177,17 @@ class NetworkExtractionTest():
         with pytest.raises(KeyError):
             ps.networks.rescale_network(net, voxel_size=2)
 
+    def test_generate_voxel_image(self):
+        op = pytest.importorskip("openpnm")
+        np.random.seed(0)
+        pn = op.network.Cubic(shape=[3, 3, 3], spacing=1e-4)
+        pn.add_model_collection(op.models.collections.geometry.spheres_and_cylinders)
+        pn.regenerate_models()
+        im = ps.networks.generate_voxel_image(pn, max_dim=40)
+        assert im.ndim == 3
+        assert set(np.unique(im)).issubset({0, 1, 2})
+        assert np.any(im == 1) and np.any(im == 2)
+
 
 if __name__ == '__main__':
     t = NetworkExtractionTest()
