@@ -147,6 +147,34 @@ class MetricsTest:
         assert_allclose(phi, expected)
         assert np.array_equal(im, original)
 
+    @pytest.mark.parametrize("dtype", [bool, int, np.uint8])
+    def test_porosity_mask_excludes_outside_voxels(self, dtype):
+        im = ps.generators.blobs([100, 100], porosity=0.6, seed=1)
+        mask = ps.generators.cylindrical_plug(shape=[100, 100]).astype(bool)
+        expected = im[mask].sum() / mask.sum()
+        assert_allclose(ps.metrics.porosity(im.astype(dtype), mask=mask), expected)
+        # Labelling the outside voxels with 2 must be equivalent
+        im = im.astype(int)
+        im[~mask] = 2
+        assert_allclose(ps.metrics.porosity(im), expected)
+
+    @pytest.mark.parametrize("fill_surface", [False, True])
+    @pytest.mark.parametrize("fill_closed", [False, True])
+    def test_porosity_filling_with_mask_or_labels(self, fill_surface, fill_closed):
+        im = np.zeros((30, 30), dtype=bool)
+        im[:3, :3] = True  # Surface pore: 9 voxels.
+        im[10:12, 10:12] = True  # Closed pore: 4 voxels.
+        im[:, 20] = True  # Spanning pore: 30 voxels.
+        im[:, 25:] = True  # Outside of the domain.
+        mask = np.ones_like(im)
+        mask[:, 25:] = False
+        expected = (43 - 9 * fill_surface - 4 * fill_closed) / mask.sum()
+        kw = {"fill_surface": fill_surface, "fill_closed": fill_closed}
+        assert_allclose(ps.metrics.porosity(im, mask=mask, **kw), expected)
+        labelled = im.astype(int)
+        labelled[~mask] = 2
+        assert_allclose(ps.metrics.porosity(labelled, **kw), expected)
+
     def test_tpcf_fft_2d(self):
         tpcf_fft_1 = ps.metrics.two_point_correlation(self.im2D)
         tpcf_fft_2 = ps.metrics.two_point_correlation(self.im2D_big)
