@@ -784,7 +784,7 @@ def chord_length_distribution(
         # Scale bin heigths by length
         h[0] = h[0] * (h[1][1:] + h[1][:-1]) / 2
         # Normalize h[0] manually
-        h[0] = h[0] / h[0].sum(dtype=np.int64) / (h[1][1:] - h[1][:-1])
+        h[0] = h[0] / h[0].sum(dtype=np.float64) / (h[1][1:] - h[1][:-1])
     elif normalization in ["number", "count"]:
         h = np.histogram(x, bins=bins, density=True)
     else:
