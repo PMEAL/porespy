@@ -418,6 +418,9 @@ def porosity(im, mask=None, fill_closed=False, fill_surface=False):
     other values are ignored.  This is useful, for example, for images of
     cylindrical cores, where all voxels outside the core are labelled with 2.
 
+    When filling pores, only connections to the image boundary are considered, so
+    a pore that is only open to ignored voxels is treated as closed.
+
     Examples
     --------
     `Click here
@@ -425,18 +428,22 @@ def porosity(im, mask=None, fill_closed=False, fill_surface=False):
     to view online example.
 
     """
-    im = im.copy()
+    void = im == 1
+    solid = im == 0
     if mask is not None:
-        im = np.array(im, dtype=np.int64) * mask
+        mask = np.asarray(mask, dtype=bool)
+        void = void & mask
+        solid = solid & mask
     if fill_closed or fill_surface:
-        closed_pores = im * find_closed_pores(im)
-        surface_pores = im * find_surface_pores(im) * ~closed_pores
+        filled = np.zeros_like(void)
         if fill_closed:
-            im[closed_pores] = 0
+            filled |= find_closed_pores(void)
         if fill_surface:
-            im[surface_pores] = 0
-    Vp = np.sum(im == 1, dtype=np.int64)
-    Vs = np.sum(im == 0, dtype=np.int64)
+            filled |= find_surface_pores(void)
+        void = void & ~filled
+        solid = solid | filled
+    Vp = np.sum(void, dtype=np.int64)
+    Vs = np.sum(solid, dtype=np.int64)
     e = Vp / (Vs + Vp)
     return e
 
