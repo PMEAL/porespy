@@ -266,6 +266,22 @@ class MetricsTest:
         chords = ps.filters.apply_chords(self.im3D)
         ps.metrics.chord_length_distribution(chords, normalization="length")
 
+    @pytest.mark.parametrize("voxel_size", [1, 0.03, 1e-6])
+    def test_chord_length_distribution_length_normalization(self, voxel_size):
+        # Two chords of 10 voxels and one of 30, centered in the first and last bins
+        chords = np.zeros([7, 40], dtype=bool)
+        chords[[1, 3], 1:11] = True
+        chords[5, 1:31] = True
+        cld = ps.metrics.chord_length_distribution(
+            chords,
+            bins=np.array([5, 15, 25, 35]) * voxel_size,
+            voxel_size=voxel_size,
+            normalization="length",
+        )
+        assert_allclose(cld.relfreq, [20 / 50, 0, 30 / 50])
+        assert_allclose(cld.cdf[0], 1)
+        assert_allclose(np.sum(cld.pdf * cld.bin_widths), 1)
+
     def test_chord_counts(self):
         im = np.ones([100, 50])
         crds = ps.filters.apply_chords(im, spacing=1, trim_edges=False)
